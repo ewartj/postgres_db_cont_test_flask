@@ -1,4 +1,5 @@
 import os
+import time
 import psycopg2
 from flask import Flask, jsonify
 
@@ -13,6 +14,19 @@ def get_db_conn():
         user=os.environ["PGUSER"],
         password=os.environ["PGPASSWORD"],
     )
+
+
+def wait_for_db(retries=10, delay=3):
+    for i in range(retries):
+        try:
+            conn = get_db_conn()
+            conn.close()
+            print("Database is ready.")
+            return
+        except Exception as e:
+            print(f"Waiting for database... ({i+1}/{retries}): {e}")
+            time.sleep(delay)
+    raise RuntimeError("Could not connect to database after multiple retries.")
 
 
 @app.route("/health")
@@ -35,4 +49,5 @@ def db_check():
 
 
 if __name__ == "__main__":
+    wait_for_db()
     app.run(host="0.0.0.0", port=5000)
